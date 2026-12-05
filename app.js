@@ -17,7 +17,7 @@ rewards:[{id:uid(),name:'好きなおやつ',cost:30},{id:uid(),name:'動画を1
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.quests)S=sample();
-const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const save=()=>{S.updated=Date.now();localStorage.setItem(KEY,JSON.stringify(S))};
 const th=n=>50*n*(n-1),level=()=>{let l=1;while(S.exp>=th(l+1))l++;return l};
 // 日付が変わったらデイリーをリセット
 if(S.last!==today()){S.quests.forEach(x=>{if(x.type==='daily')x.done=false});S.last=today();save()}
@@ -53,7 +53,10 @@ function vR(){const s=stats(),mx=Math.max(1,...CATS.map(c=>s.c[c]));
  +`<p class="m">累計 ${s.n}回達成 / ${S.exp}EXP</p><h3>達成履歴（新しい順）</h3>`+(S.log.slice(-50).reverse().map(g=>`<div class="card"><div class="b">${esc(g.title)}<div class="m">${g.at.slice(0,16).replace('T',' ')} ${esc(g.cat)} +${g.exp}EXP +${g.coin}🪙</div></div></div>`).join('')||'<p class="m">まだ履歴がありません</p>')}
 function vA(){return `<p class="m">${Object.keys(S.done).length} / ${ACH.length} 解除</p>`+ACH.map(([n])=>`<div class="card ${S.done[n]?'':'lock'}"><span>${S.done[n]?'🏆':'🔒'}</span><div class="b">${n}<div class="m">${S.done[n]||'未解除'}</div></div></div>`).join('')}
 function vD(){return `<p class="m">データはこの端末のブラウザ内に保存されます。<b>端末間同期は未実装</b>です。スマホとPCで使うには、バックアップを書き出して復元してください。</p>
- <div class="row"><button class="pri" onclick="exp_()">バックアップを書き出す</button></div>
+ <h3>端末間の同期（GitHubのGist）</h3><p class="m" style="margin-bottom:8px">トークン：${getTk()?'設定済み':'未設定'}。作り方はREADME参照。</p>
+ <div class="row"><button onclick="setTk()">トークンを設定</button></div>
+ <div class="row"><button class="pri" onclick="syncUp()">クラウドに保存</button><button onclick="syncDown()">クラウドから読込</button></div>
+ <h3>バックアップ</h3><div class="row"><button class="pri" onclick="exp_()">バックアップを書き出す</button></div>
  <div class="row"><button onclick="q('#file').click()">バックアップから復元</button><input id="file" type="file" accept=".json" hidden onchange="imp(this.files[0])"></div>
  <div class="row"><button class="dng" onclick="if(confirm('全データを初期化します。よろしいですか？')){S=sample();save();render()}">初期化</button></div>`}
 function render(){head();q('#main').innerHTML={q:vQ,s:vS,r:vR,a:vA,d:vD}[tab]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab))}
@@ -84,5 +87,18 @@ function buy(id){const r=S.rewards.find(v=>v.id===id);if(!r||S.coins<r.cost){toa
 function exp_(){const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kyow-quest-'+today()+'.json';a.click()}
 function imp(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.quests)||!Array.isArray(d.rewards))throw 0;
  if(!confirm('現在のデータを上書きして復元します。よろしいですか？'))return;S=d;S.done=S.done||{};S.log=S.log||[];S.buys=S.buys||[];save();render();toast('復元しました')}catch(e){toast('ファイルが正しくありません')}};r.readAsText(f)}
+const SK='kyowquest.sync',SD='KYOW QUEST sync',getTk=()=>localStorage.getItem(SK)||'';
+const gh=(p,o={})=>fetch('https://api.github.com'+p,{...o,headers:{Authorization:'Bearer '+getTk(),Accept:'application/vnd.github+json','Content-Type':'application/json'}}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+function setTk(){const t=prompt('GitHubのトークンを貼り付けてください',getTk());if(t!==null){localStorage.setItem(SK,t.trim());render()}}
+const findG=async()=>{const l=await gh('/gists?per_page=100');const g=l.find(x=>x.description===SD);return g?g.id:null};
+async function syncUp(){if(!getTk()){setTk();return}
+ try{const body=JSON.stringify({description:SD,public:false,files:{'kyow-quest.json':{content:JSON.stringify(S)}}});const id=await findG();
+ id?await gh('/gists/'+id,{method:'PATCH',body}):await gh('/gists',{method:'POST',body});toast('クラウドに保存しました')}catch(e){toast('失敗：トークンと通信を確認してください')}}
+async function syncDown(){if(!getTk()){setTk();return}
+ try{const id=await findG();if(!id){toast('クラウドにデータがありません');return}
+ const f=(await gh('/gists/'+id)).files['kyow-quest.json'];const d=JSON.parse(f.truncated?await(await fetch(f.raw_url)).text():f.content);
+ const t=v=>v?new Date(v).toLocaleString('ja-JP'):'不明';
+ if(!confirm('クラウド（'+t(d.updated)+'）の内容で、この端末（'+t(S.updated)+'）を上書きします。よろしいですか？'))return;
+ S=d;localStorage.setItem(KEY,JSON.stringify(S));render();toast('読み込みました')}catch(e){toast('失敗：トークンと通信を確認してください')}}
 render();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
