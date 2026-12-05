@@ -20,7 +20,9 @@ if(!S||!S.quests)S=sample();
 const save=()=>{S.updated=Date.now();localStorage.setItem(KEY,JSON.stringify(S))};
 const th=n=>50*n*(n-1),level=()=>{let l=1;while(S.exp>=th(l+1))l++;return l};
 // 日付が変わったらデイリーをリセット
-if(S.last!==today()){S.quests.forEach(x=>{if(x.type==='daily')x.done=false});S.last=today();save()}
+function rollover(){if(S.last!==today()){S.quests.forEach(x=>{if(x.type==='daily')x.done=false});S.last=today();save()}}
+rollover();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){rollover();render()}});
 const ACH=[
 ['初クエスト',s=>s.n>=1],['10クエスト達成',s=>s.n>=10],['50クエスト達成',s=>s.n>=50],['100クエスト達成',s=>s.n>=100],
 ['累計100EXP',s=>S.exp>=100],['累計1000EXP',s=>S.exp>=1000],['累計5000EXP',s=>S.exp>=5000],
@@ -38,9 +40,11 @@ function levelUp(){const d=q('#dlg');d.innerHTML=`<div class="lvup"><p class="m"
 let tab='q',fCat='all';
 function head(){const l=level(),a=th(l),b=th(l+1);q('#lv').textContent='Lv.'+l;q('#coins').textContent='🪙 '+S.coins;
  q('#bar').style.width=((S.exp-a)/(b-a)*100)+'%';q('#next').textContent='次まで '+(b-S.exp)+' EXP'}
+function prog(x){const k=S.quests.filter(v=>v.parent===x.id&&v.type===(x.type==='main'?'sub':'daily'));if(!k.length||x.type==='daily')return'';
+ const d=k.filter(v=>v.done).length;return `<div class="prog"><div class="pg"><i style="width:${d/k.length*100}%"></i></div><span>${x.type==='main'?'サブ':'今日のデイリー'} ${d}/${k.length}</span></div>`}
 function qCard(x,cls){const p=S.quests.find(v=>v.id===x.parent);const od=x.due&&!x.done&&x.due<today();
  return `<div class="card ${cls} ${x.done?'done':''}"><button class="chk" onclick="toggle('${x.id}')">${x.done?'✓':''}</button>
- <div class="b"><div>${esc(x.title)}</div><div class="m"><span class="tag">${TYPES[x.type]}</span><span class="tag">${esc(x.cat)}</span>+${x.exp}EXP +${x.coin}🪙${x.due?` <span style="color:${od?'var(--ng)':'inherit'}">〆${x.due}</span>`:''}${p?'<br>↳ '+esc(p.title):''}</div></div>
+ <div class="b"><div>${esc(x.title)}</div><div class="m"><span class="tag">${TYPES[x.type]}</span><span class="tag">${esc(x.cat)}</span>+${x.exp}EXP +${x.coin}🪙${x.due?` <span style="color:${od?'var(--ng)':'inherit'}">〆${x.due}</span>`:''}${p?'<br>↳ '+esc(p.title):''}</div>${prog(x)}</div>
  <button class="sm" onclick="editQ('${x.id}')">編集</button></div>`}
 function vQ(){const f=x=>fCat==='all'||x.cat===fCat;const L=S.quests.filter(f);
  const sec=(t,k,c)=>{const a=L.filter(x=>x.type===k);return `<h3>${t}</h3>`+(a.map(x=>qCard(x,c)).join('')||'<p class="m">まだありません</p>')};

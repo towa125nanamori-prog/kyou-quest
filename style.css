@@ -1,6 +1,6 @@
 :root{--g:12px;--bg:#0e0e12;--p:#181820;--p2:#22222d;--t:#ececf3;--m:#8d8da0;--ac:#9b6dff;--ok:#5fd08a;--ng:#ff6b81}
 *{box-sizing:border-box;margin:0}
-html,body{background:var(--bg);color:var(--t);font:15px/1.5 -apple-system,"Hiragino Sans","Yu Gothic",sans-serif}
+html,body{background:var(--bg);color:var(--t);font:16px/1.55 -apple-system,"Hiragino Sans","Yu Gothic",sans-serif}
 body{max-width:720px;margin:auto;padding:0 12px calc(80px + env(safe-area-inset-bottom))}
 header{position:sticky;top:0;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 0 10px;z-index:5}
 .top{display:flex;justify-content:space-between;align-items:center}
@@ -8,7 +8,9 @@ header{position:sticky;top:0;background:var(--bg);padding:calc(10px + env(safe-a
 .lv{display:flex;align-items:center;gap:8px;margin-top:6px}
 .bar{flex:1;height:8px;background:var(--p2);border-radius:4px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--ac);transition:width .4s}
-small,.m{color:var(--m);font-size:12px}
+small,.m{color:var(--m);font-size:13px}
+.card .b>div:first-child{font-size:1.06em;font-weight:500}
+.prog{display:flex;align-items:center;gap:8px;margin-top:6px}.prog .pg{flex:1;margin:0}.prog span{font-size:12px;color:var(--m);white-space:nowrap}
 .card{background:var(--p);border-radius:12px;padding:var(--g);margin:0 0 8px;display:flex;gap:var(--g);align-items:center}
 .card.sub{margin-left:18px}.card.dly{margin-left:36px}
 .card .b{flex:1;min-width:0;word-break:break-word}
@@ -37,3 +39,4 @@ input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--t);back
 .pg{height:6px;background:var(--p2);border-radius:3px;margin-top:4px}.pg i{display:block;height:100%;background:var(--ac);border-radius:3px}
 .lock{opacity:.4}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(min-width:900px){body{max-width:860px;font-size:17px}nav{max-width:860px}.card{padding:16px;gap:16px}.chk{width:36px;height:36px;min-width:36px;min-height:36px}}
